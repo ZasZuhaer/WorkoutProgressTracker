@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Workout Progress Tracker</string>
+    <string name="username">username</string>
+    <string name="password">password</string>
+    <string name="Login">Login</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string-array name="userProfileTitles">
+        <item>Gym Freak</item>
+        <item>Gym Rat</item>
+        <item>Newcomer</item>
+        <item>Facing Dysmorphia</item>
+        <item>Coach</item>
+        <item>Trainer</item>
+        <item>Manager</item>
+        <item>Skinny</item>
+        <item>Bulking</item>
+        <item>Cutting</item>
+        <item>Leaning</item>
+    </string-array>
+</resources>

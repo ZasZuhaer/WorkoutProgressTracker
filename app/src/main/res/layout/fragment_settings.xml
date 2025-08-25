@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    tools:context=".SettingsFragment">
+
+    <Button
+        android:id="@+id/themeChangeButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="@color/logo_green"
+        android:paddingVertical="10dp"
+        android:paddingLeft="28dp"
+        android:text="Current Theme: System Default"
+        android:textAlignment="textStart"
+        android:textSize="18sp"
+        app:icon="@drawable/theme_icon"
+        app:iconPadding="10dp"
+        app:iconSize="22dp" />
+
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Profile Information"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <ListView
+        android:id="@+id/listView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="10dp"
+        android:clickable="false"
+        android:orientation="vertical"
+        android:visibility="visible" />
+
+</LinearLayout>
