@@ -48,6 +48,10 @@ class MainActivity : AppCompatActivity() {
                     changeTab(settingsTab)
                     true
                 }
+                R.id.nav_planner -> {
+                    changeTab(plannerTab)
+                    true
+                }
                 else -> {
                     false
                 }

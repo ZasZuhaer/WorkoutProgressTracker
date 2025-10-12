@@ -1,3 +1,7 @@
 package com.progresser.workoutprogresstracker
 
-data class DataClass(var dataCardTitle:String, var dataImage1:Int, var dataImage2:Int)
+data class DataClass(
+    val title: String = "",
+    val image1Url: String = "",
+    val image2Url: String = ""
+)

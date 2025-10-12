@@ -5,7 +5,12 @@
         android:title="WOD"
         android:icon="@drawable/nav_wod" />
     <item
+        android:id="@+id/nav_planner"
+        android:title="Permission Manager"
+        android:icon="@drawable/nav_planner" />
+    <item
         android:id="@+id/nav_settings"
         android:title="Settings"
         android:icon="@drawable/nav_setttings" />
+
 </menu>

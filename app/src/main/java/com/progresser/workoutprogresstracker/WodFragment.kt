@@ -7,8 +7,11 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.FirebaseFirestore
+
 
 // TODO: Rename parameter arguments, choose names that match
 // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
@@ -28,6 +31,8 @@ class WodFragment : Fragment() {
     lateinit var image1List: Array<Int>
     lateinit var image2List: Array<Int>
     lateinit var titleList: Array<String>
+    private val db = FirebaseFirestore.getInstance()
+
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,13 +70,28 @@ class WodFragment : Fragment() {
 
     }
 
-    private fun getData(){
-        for ( i in image1List.indices){
-            val dataClass = DataClass(titleList[i], image1List[i], image2List[i])
-            dataList.add(dataClass)
-        }
-        recyclerView.adapter = AdapterClass(dataList)
+    private fun getData() {
+        dataList.clear()
+
+        db.collection("workouts") // your Firestore collection name
+            .get()
+            .addOnSuccessListener { result ->
+                for (document in result) {
+                    val title = document.getString("name") ?: ""
+                    val image1Url = document.getString("image1") ?: ""
+                    val image2Url = document.getString("image2") ?: ""
+
+                    val dataClass = DataClass(title, image1Url, image2Url)
+                    dataList.add(dataClass)
+                }
+                recyclerView.adapter = AdapterClass(dataList) // Make sure AdapterClass supports URLs now
+            }
+            .addOnFailureListener { e ->
+                // Optional: show error message
+                Toast.makeText(requireContext(), "Failed to load workouts", Toast.LENGTH_SHORT).show()
+            }
     }
+
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
