@@ -1,5 +1,6 @@
 package com.progresser.workoutprogresstracker
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
@@ -14,16 +15,28 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var usernameInput: TextInputEditText
     private lateinit var passwordInput: EditText
     private lateinit var loginButton: Button
+    private lateinit var registerButton: Button
     private lateinit var messageBox: TextView
     private lateinit var db: FirebaseFirestore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val sharedPref = getSharedPreferences("WptAuthPref", MODE_PRIVATE)
+        val isLoggedIn = sharedPref.getBoolean("isLoggedIn", false)
+        val username = sharedPref.getString("loggedInUsername", null)
+
+        if (isLoggedIn && username != null) {
+            // User is already logged in, skip login screen
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+
         setContentView(R.layout.activity_login)
 
         usernameInput = findViewById(R.id.username_field)
         passwordInput = findViewById(R.id.password_field)
         loginButton = findViewById(R.id.login_button)
+        registerButton = findViewById(R.id.register_button)
         messageBox = findViewById(R.id.login_message)
 
         // Initialize Firestore
@@ -60,7 +73,10 @@ class LoginActivity : AppCompatActivity() {
 
                         if (storedPassword == password) {
                             val sharedPref = getSharedPreferences("WptAuthPref", MODE_PRIVATE)
-                            sharedPref.edit().putString("loggedInUsername", username).apply()
+                            sharedPref.edit()
+                                .putString("loggedInUsername", username)
+                                .putBoolean("isLoggedIn", true)
+                                .apply()
                             messageBox.text = ""
                             launchDashboard()
                         } else {
@@ -73,6 +89,10 @@ class LoginActivity : AppCompatActivity() {
                 .addOnFailureListener { e ->
                     messageBox.text = "Error: ${e.message}"
                 }
+        }
+        registerButton.setOnClickListener {
+            val intent = Intent(this, RegisterActivity::class.java)
+            startActivity(intent)
         }
     }
 }

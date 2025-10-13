@@ -11,6 +11,10 @@ import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.firestore.FirebaseFirestore
+import android.widget.Button
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
+
 
 
 // TODO: Rename parameter arguments, choose names that match
@@ -73,7 +77,7 @@ class WodFragment : Fragment() {
     private fun getData() {
         dataList.clear()
 
-        db.collection("workouts") // your Firestore collection name
+        db.collection("workouts")
             .get()
             .addOnSuccessListener { result ->
                 for (document in result) {
@@ -84,11 +88,110 @@ class WodFragment : Fragment() {
                     val dataClass = DataClass(title, image1Url, image2Url)
                     dataList.add(dataClass)
                 }
-                recyclerView.adapter = AdapterClass(dataList) // Make sure AdapterClass supports URLs now
+                recyclerView.adapter = AdapterClass(dataList)
             }
             .addOnFailureListener { e ->
                 // Optional: show error message
                 Toast.makeText(requireContext(), "Failed to load workouts", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun showSearchDialog() {
+        val builder = AlertDialog.Builder(requireContext())
+        builder.setTitle("Search Workouts")
+
+        val input = EditText(requireContext())
+        input.hint = "Enter keyword"
+        builder.setView(input)
+
+        builder.setPositiveButton("Search") { dialog, _ ->
+            val keyword = input.text.toString().trim()
+            if (keyword.isNotEmpty()) {
+                searchWorkouts(keyword)
+            } else {
+                Toast.makeText(requireContext(), "Please enter a keyword", Toast.LENGTH_SHORT).show()
+            }
+            dialog.dismiss()
+        }
+
+        builder.setNegativeButton("Cancel") { dialog, _ ->
+            dialog.dismiss()
+        }
+
+        builder.show()
+    }
+
+    private fun showAddWorkoutDialog() {
+        val builder = android.app.AlertDialog.Builder(requireContext())
+        builder.setTitle("Add New Workout")
+
+        // Input field
+        val input = android.widget.EditText(requireContext())
+        input.hint = "Enter workout name"
+        input.setPadding(50, 40, 50, 40)
+        builder.setView(input)
+
+        builder.setPositiveButton("Add") { dialog, _ ->
+            val workoutName = input.text.toString().trim()
+
+            if (workoutName.isEmpty()) {
+                Toast.makeText(requireContext(), "Workout name cannot be empty", Toast.LENGTH_SHORT).show()
+            } else {
+                addWorkoutToDatabase(workoutName)
+                dialog.dismiss()
+            }
+        }
+
+        builder.setNegativeButton("Cancel") { dialog, _ ->
+            dialog.dismiss()
+        }
+
+        builder.show()
+    }
+
+    private fun addWorkoutToDatabase(workoutName: String) {
+        val workoutData = hashMapOf(
+            "name" to workoutName,
+            "image1" to "https://i.ibb.co.com/sd1vFKkH/image5.jpg",
+            "image2" to "https://i.ibb.co.com/S4KG6yjn/image1.jpg"
+        )
+
+        db.collection("workouts")
+            .add(workoutData)
+            .addOnSuccessListener {
+                Toast.makeText(requireContext(), "Workout added successfully!", Toast.LENGTH_SHORT).show()
+                getData()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(requireContext(), "Failed to add workout: ${e.message}", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun searchWorkouts(keyword: String) {
+        dataList.clear()
+
+        db.collection("workouts")
+            .get()
+            .addOnSuccessListener { result ->
+                for (document in result) {
+                    val title = document.getString("name") ?: ""
+                    val image1Url = document.getString("image1") ?: ""
+                    val image2Url = document.getString("image2") ?: ""
+
+                    if (title.contains(keyword, ignoreCase = true)) {
+                        val dataClass = DataClass(title, image1Url, image2Url)
+                        dataList.add(dataClass)
+                    }
+                }
+
+                if (dataList.isEmpty()) {
+                    Toast.makeText(requireContext(), "No workouts found for \"$keyword\"", Toast.LENGTH_SHORT).show()
+                }
+
+                recyclerView.adapter = AdapterClass(dataList)
+            }
+            .addOnFailureListener {
+                Toast.makeText(requireContext(), "Search failed: ${it.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -102,6 +205,26 @@ class WodFragment : Fragment() {
         recyclerView = view.findViewById(R.id.recyclerView)
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.setHasFixedSize(true)
+
+        val searchButton = view.findViewById<Button>(R.id.searchButton)
+        val clearButton = view.findViewById<Button>(R.id.clearButton)
+        val addButton = view.findViewById<Button>(R.id.AddButton)
+
+        addButton.setOnClickListener {
+            showAddWorkoutDialog()
+        }
+
+
+        clearButton.setOnClickListener {
+            getData()
+            Toast.makeText(requireContext(), "All workouts loaded", Toast.LENGTH_SHORT).show()
+        }
+
+
+        searchButton.setOnClickListener {
+            showSearchDialog()
+        }
+
 
         dataList = arrayListOf<DataClass>()
         getData()

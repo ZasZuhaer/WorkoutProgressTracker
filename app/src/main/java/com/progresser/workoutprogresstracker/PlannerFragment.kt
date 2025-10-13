@@ -62,18 +62,14 @@ class PlannerFragment : Fragment()  {
         cameraStatusText = view.findViewById(R.id.tvCameraStatus)
         locationStatusText = view.findViewById(R.id.tvLocationStatus)
         cameraPreview = view.findViewById(R.id.cameraPreview)
-        updatePermissionStatuses()
         cameraPermissionButton.setOnClickListener { handleCameraPermission() }
         locationPermissionButton.setOnClickListener { handleLocationPermission() }
-
-
         cameraProviderFuture = ProcessCameraProvider.getInstance(requireContext())
 
-        // Load saved statuses
-        updatePermissionStatuses()
-
         cameraPermissionButton.setOnClickListener { handleCameraPermission() }
         locationPermissionButton.setOnClickListener { handleLocationPermission() }
+
+        updatePermissionStatuses()
 
         return view
     }

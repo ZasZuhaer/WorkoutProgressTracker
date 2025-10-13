@@ -1,5 +1,6 @@
 package com.progresser.workoutprogresstracker
 
+import android.app.AlertDialog
 import android.content.Context.MODE_PRIVATE
 import android.content.Intent
 import android.os.Bundle
@@ -7,37 +8,31 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth
+
 class SettingsFragment : Fragment() {
+
     private lateinit var listView: ListView
-    private lateinit var themeButton: Button
-    private var currentTheme = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+    private lateinit var listView2: ListView
+
     private lateinit var db: FirebaseFirestore
     private lateinit var auth: FirebaseAuth
+
     private var profileInfo: MutableList<String> = mutableListOf()
     private lateinit var adapter: ArrayAdapter<String>
 
-    private fun updateTheme(mode: Int) {
-        AppCompatDelegate.setDefaultNightMode(mode)
-        val text = when (mode) {
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM -> "Current Theme: System Default"
-            AppCompatDelegate.MODE_NIGHT_NO -> "Current Theme: Light Mode"
-            AppCompatDelegate.MODE_NIGHT_YES -> "Current Theme: Dark Mode"
-            else -> "Current Theme: System Default"
-        }
-        themeButton.text = text
-    }
+    private var actionList: MutableList<String> = mutableListOf()
+    private lateinit var actionAdapter: ArrayAdapter<String>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
     }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -45,7 +40,7 @@ class SettingsFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_settings, container, false)
 
         listView = view.findViewById(R.id.listView)
-        themeButton = view.findViewById(R.id.themeChangeButton)
+        listView2 = view.findViewById(R.id.listView2)
 
         db = FirebaseFirestore.getInstance()
         auth = FirebaseAuth.getInstance()
@@ -53,43 +48,26 @@ class SettingsFragment : Fragment() {
         adapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, profileInfo)
         listView.adapter = adapter
 
+        actionAdapter = ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, actionList)
+        listView2.adapter = actionAdapter
+
         fetchUserProfile()
 
-        listView.setOnItemClickListener { _, _, position, _ ->
-            val selectedItem = profileInfo[position]
+        listView2.setOnItemClickListener { _, _, position, _ ->
+            val selectedAction = actionList[position]
+            if(selectedAction == "Change password"){
+                showChangePasswordDialog()
+            }
+            if (selectedAction == "Logout") {
+                auth.signOut()
 
-            if (selectedItem.startsWith("Name:")) {
-                val builder = AlertDialog.Builder(requireContext())
-                builder.setTitle("Edit Name")
-                val input = EditText(requireContext())
-                input.hint = "Enter your name"
-                input.setText(selectedItem.removePrefix("Name: ").trim())
-                builder.setView(input)
-
-                builder.setPositiveButton("Save") { dialog, _ ->
-                    val newName = input.text.toString().trim()
-                    if (newName.isNotEmpty()) {
-                        val userId = auth.currentUser?.uid ?: ""
-                        db.collection("users").document(userId)
-                            .update("name", newName)
-                            .addOnSuccessListener {
-                                profileInfo[0] = "Name: $newName"
-                                adapter.notifyDataSetChanged()
-                                Toast.makeText(requireContext(), "Name updated", Toast.LENGTH_SHORT).show()
-                            }
-                            .addOnFailureListener {
-                                Toast.makeText(requireContext(), "Failed to update name", Toast.LENGTH_SHORT).show()
-                            }
-                    }
-                    dialog.dismiss()
+                val sharedPref = requireContext().getSharedPreferences("WptAuthPref", MODE_PRIVATE)
+                sharedPref.edit().apply {
+                    putBoolean("isLoggedIn", false)
+                    putString("loggedInUsername", null)
+                    apply()
                 }
 
-                builder.setNegativeButton("Cancel") { dialog, _ -> dialog.cancel() }
-                builder.show()
-            }
-
-            if (selectedItem == "Logout") {
-                auth.signOut()
                 val intent = Intent(requireContext(), LoginActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 startActivity(intent)
@@ -97,6 +75,68 @@ class SettingsFragment : Fragment() {
         }
 
         return view
+    }
+
+    private fun showChangePasswordDialog() {
+        val context = requireContext()
+        val inflater = layoutInflater
+        val dialogView = inflater.inflate(android.R.layout.simple_list_item_2, null)
+        val oldPasswordInput = EditText(context).apply { hint = "Old Password"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val newPasswordInput = EditText(context).apply { hint = "New Password"; inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+
+        val container = android.widget.LinearLayout(context)
+        container.orientation = android.widget.LinearLayout.VERTICAL
+        container.setPadding(50, 40, 50, 10)
+        container.addView(oldPasswordInput)
+        container.addView(newPasswordInput)
+
+        AlertDialog.Builder(context)
+            .setTitle("Change Password")
+            .setView(container)
+            .setPositiveButton("Save") { dialog, _ ->
+                val oldPassword = oldPasswordInput.text.toString()
+                val newPassword = newPasswordInput.text.toString()
+                if (oldPassword.isBlank() || newPassword.isBlank()) {
+                    Toast.makeText(context, "Please fill all fields", Toast.LENGTH_LONG).show()
+                } else {
+                    updatePassword(oldPassword, newPassword)
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel") { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun updatePassword(oldPassword: String, newPassword: String) {
+        val sharedPref = requireContext().getSharedPreferences("WptAuthPref", MODE_PRIVATE)
+        val username = sharedPref.getString("loggedInUsername", null) ?: return
+
+        db.collection("users")
+            .whereEqualTo("username", username)
+            .get()
+            .addOnSuccessListener { result ->
+                if (!result.isEmpty) {
+                    val doc = result.documents[0]
+                    val currentPassword = doc.getString("password")
+                    val docId = doc.id
+
+                    if (currentPassword == oldPassword) {
+                        db.collection("users").document(docId)
+                            .update("password", newPassword)
+                            .addOnSuccessListener {
+                                Toast.makeText(requireContext(), "Password updated successfully", Toast.LENGTH_LONG).show()
+                            }
+                            .addOnFailureListener {
+                                Toast.makeText(requireContext(), "Failed to update password", Toast.LENGTH_LONG).show()
+                            }
+                    } else {
+                        Toast.makeText(requireContext(), "Old password incorrect", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .addOnFailureListener {
+                Toast.makeText(requireContext(), "Error fetching user data", Toast.LENGTH_SHORT).show()
+            }
     }
 
     private fun fetchUserProfile() {
@@ -123,8 +163,12 @@ class SettingsFragment : Fragment() {
                     profileInfo.add("Username: $username")
                     profileInfo.add("Email: $email")
                     profileInfo.add("Title: $title")
-                    profileInfo.add("Logout")
                     adapter.notifyDataSetChanged()
+
+                    actionList.clear()
+                    actionList.add("Change password")
+                    actionList.add("Logout")
+                    actionAdapter.notifyDataSetChanged()
                 } else {
                     Toast.makeText(requireContext(), "User not found", Toast.LENGTH_SHORT).show()
                 }
@@ -133,6 +177,4 @@ class SettingsFragment : Fragment() {
                 Toast.makeText(requireContext(), "Failed to fetch profile", Toast.LENGTH_SHORT).show()
             }
     }
-
-
 }
